@@ -274,7 +274,7 @@ namespace BovineLabs.Core.Editor.Asset
             }
 
             var useEntryMode = !string.IsNullOrEmpty(attribute.ReferenceFieldName);
-            var objects = GetAutoRefObjects(definingType, useEntryMode);
+            var objects = GetAutoRefObjects(definingType);
             var updated = !useEntryMode
                 ? UpdateAutoRefDirect(manager, attribute, definingType, objects)
                 : UpdateAutoRefEntries(manager, attribute, definingType, objects);
@@ -311,10 +311,21 @@ namespace BovineLabs.Core.Editor.Asset
                 return false;
             }
 
+            var changed = sp.arraySize != objects.Count;
             sp.arraySize = objects.Count;
             for (var i = 0; i < objects.Count; i++)
             {
-                sp.GetArrayElementAtIndex(i).objectReferenceValue = objects[i];
+                var element = sp.GetArrayElementAtIndex(i);
+                if (element.objectReferenceValue != objects[i])
+                {
+                    element.objectReferenceValue = objects[i];
+                    changed = true;
+                }
+            }
+
+            if (!changed)
+            {
+                return false;
             }
 
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -375,12 +386,14 @@ namespace BovineLabs.Core.Editor.Asset
             var discovered = new HashSet<Object>(objects);
             var seen = new HashSet<Object>();
             var entries = new List<object>(objects.Count);
+            var changed = false;
 
             foreach (var entry in EnumerateEntries(field.GetValue(manager)))
             {
-                var reference = referenceField.GetValue(entry) as Object;
+                var reference = entry == null ? null : referenceField.GetValue(entry) as Object;
                 if (!reference || !discovered.Contains(reference) || !seen.Add(reference))
                 {
+                    changed = true;
                     continue;
                 }
 
@@ -401,6 +414,12 @@ namespace BovineLabs.Core.Editor.Asset
 
                 referenceField.SetValue(entry, obj);
                 entries.Add(entry);
+                changed = true;
+            }
+
+            if (!changed)
+            {
+                return false;
             }
 
             if (field.FieldType.IsArray)
@@ -574,30 +593,52 @@ namespace BovineLabs.Core.Editor.Asset
             return nameMatches.FirstOrDefault();
         }
 
-        private static List<Object> GetAutoRefObjects(Type definingType, bool orderByAssetPath)
+        /// <summary>
+        /// Returns the objects in GUID order, then local file ID order within a file, so the written list is stable across imports and
+        /// unaffected by renames or moves.
+        /// </summary>
+        private static List<Object> GetAutoRefObjects(Type definingType)
         {
-            var paths = new HashSet<string>();
+            var guids = new SortedSet<string>(StringComparer.Ordinal);
 
             foreach (var searchType in GetAutoRefSearchTypes(definingType))
             {
-                foreach (var guid in AssetDatabase.FindAssets($"t:{searchType.Name}"))
-                {
-                    paths.Add(AssetDatabase.GUIDToAssetPath(guid));
-                }
+                guids.UnionWith(AssetDatabase.FindAssets($"t:{searchType.Name}"));
             }
 
-            var objects = paths
-                .SelectMany(AssetDatabase.LoadAllAssetsAtPath)
-                .Where(s => s && (s.hideFlags & HideFlags.DontSaveInBuild) == 0 && definingType.IsInstanceOfType(s));
+            var objects = new List<Object>();
+            var fileObjects = new List<(long LocalFileID, Object Asset)>();
 
-            if (orderByAssetPath)
+            foreach (var guid in guids)
             {
-                objects = objects
-                    .OrderBy(AssetDatabase.GetAssetPath, StringComparer.Ordinal)
-                    .ThenBy(s => s.name, StringComparer.Ordinal);
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(guid)))
+                {
+                    if (asset && (asset.hideFlags & HideFlags.DontSaveInBuild) == 0 && definingType.IsInstanceOfType(asset))
+                    {
+                        fileObjects.Add((0, asset));
+                    }
+                }
+
+                if (fileObjects.Count > 1)
+                {
+                    for (var i = 0; i < fileObjects.Count; i++)
+                    {
+                        AssetDatabase.TryGetGUIDAndLocalFileIdentifier(fileObjects[i].Asset, out _, out long localFileID);
+                        fileObjects[i] = (localFileID, fileObjects[i].Asset);
+                    }
+
+                    fileObjects.Sort((a, b) => a.LocalFileID.CompareTo(b.LocalFileID));
+                }
+
+                foreach (var (_, asset) in fileObjects)
+                {
+                    objects.Add(asset);
+                }
+
+                fileObjects.Clear();
             }
 
-            return objects.ToList();
+            return objects;
         }
 
         private static IEnumerable<Type> GetAutoRefSearchTypes(Type definingType)
@@ -714,10 +755,7 @@ namespace BovineLabs.Core.Editor.Asset
 
             foreach (var entry in (IEnumerable)entries)
             {
-                if (entry != null)
-                {
-                    yield return entry;
-                }
+                yield return entry;
             }
         }
 
