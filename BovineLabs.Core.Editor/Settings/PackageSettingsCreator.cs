@@ -3,7 +3,6 @@ namespace BovineLabs.Core.Editor.Settings
     using System;
     using System.Linq;
     using BovineLabs.Core.Settings;
-    using BovineLabs.Core.Utility;
     using Unity.Scripting.LifecycleManagement;
     using UnityEditor;
     using UnityEditor.PackageManager;
@@ -87,7 +86,7 @@ namespace BovineLabs.Core.Editor.Settings
 
         private static void CreateAllPackageSettings()
         {
-            var settingsTypes = ReflectionUtility.GetAllImplementationsRootOnly<ISettings, ScriptableObject>()
+            var settingsTypes = SettingsAssetCache.GetLeafSettingsTypes()
                 .Where(type => PackageInfo.FindForAssembly(type.Assembly) != null)
                 .Where(type => !type.IsDefined(typeof(SettingsOptionalAttribute), false))
                 .OrderBy(type => type == typeof(EditorSettings) ? 0 : 1)

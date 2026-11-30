@@ -53,6 +53,12 @@ namespace BovineLabs.Core.Editor.Settings
             }
         }
 
+        internal static IEnumerable<Type> GetLeafSettingsTypes()
+        {
+            var types = SettingsTypes;
+            return types.Where(type => !types.Any(other => other != type && type.IsAssignableFrom(other)));
+        }
+
         internal static string[] FindAssets(string filter)
         {
             Restore();

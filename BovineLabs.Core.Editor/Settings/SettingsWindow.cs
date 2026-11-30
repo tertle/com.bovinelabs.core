@@ -6,7 +6,6 @@
     using BovineLabs.Core.Settings;
     using BovineLabs.Core.Utility;
     using UnityEditor;
-    using UnityEngine;
 
     internal class SettingsWindow : SettingsBaseWindow<SettingsWindow>
     {
@@ -42,7 +41,7 @@
             }
 
             // Get all custom panel implementations
-            foreach (var settingsType in ReflectionUtility.GetAllImplementationsRootOnly<ISettings, ScriptableObject>())
+            foreach (var settingsType in SettingsAssetCache.GetLeafSettingsTypes())
             {
                 // Custom implementation
                 if (_settingsPanelMap.ContainsKey(settingsType))
