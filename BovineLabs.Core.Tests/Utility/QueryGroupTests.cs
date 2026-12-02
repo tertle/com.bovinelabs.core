@@ -150,7 +150,7 @@ namespace BovineLabs.Core.Tests.Utility
         }
 
         [Test]
-        public void Matcher_OptionalEnableableMembersRespectComponentAndBufferState()
+        public void Matcher_RespectsMemberStateAndMatchesPrefabChunks()
         {
             var handle = World.CreateSystem<MatcherSystem>();
             ref var state = ref WorldUnmanaged.ResolveSystemStateRef(handle);
@@ -165,16 +165,8 @@ namespace BovineLabs.Core.Tests.Utility
             Assert.IsTrue(matcher.Matches(Manager.GetChunk(buffer))[0]);
             Manager.SetComponentEnabled<RegistryBuffer>(buffer, false);
             Assert.IsTrue(matcher.Matches(Manager.GetChunk(buffer)).AllFalse);
-        }
-
-        [Test]
-        public void Matcher_NormalMemberMatchesPrefabChunks()
-        {
-            var handle = World.CreateSystem<MatcherSystem>();
-            ref var state = ref WorldUnmanaged.ResolveSystemStateRef(handle);
-            using var matcher = new QueryGroupMatcher<Target>(ref state);
-            var entity = Manager.CreateEntity(typeof(Target), typeof(NormalMember), typeof(Prefab));
-            Assert.IsTrue(matcher.Matches(Manager.GetChunk(entity)).AllTrue);
+            var prefab = Manager.CreateEntity(typeof(Target), typeof(NormalMember), typeof(Prefab));
+            Assert.IsTrue(matcher.Matches(Manager.GetChunk(prefab)).AllTrue);
         }
 
         [BurstCompile(CompileSynchronously = true)]

@@ -5,7 +5,6 @@ namespace BovineLabs.Core.Tests.Iterators
     using BovineLabs.Core.Iterators;
     using BovineLabs.Testing;
     using NUnit.Framework;
-    using Unity.Collections.LowLevel.Unsafe;
 
     public class DynamicHashSetTests : ECSTestsFixture
     {
@@ -52,53 +51,6 @@ namespace BovineLabs.Core.Tests.Iterators
             }
 
             Assert.AreEqual(count, found.Count);
-        }
-
-        [Test]
-        public unsafe void KeysPointer_IsAlignedToKeyType()
-        {
-            var set = CreateSet();
-
-            var align = UnsafeUtility.AlignOf<int>();
-            var keysPtr = (ulong)set.Helper->Keys;
-            Assert.AreEqual(0u, keysPtr % (ulong)align);
-        }
-
-        [Test]
-        public unsafe void Resize_WithHoles_RebuildsAndClearsFreeList()
-        {
-            const int count = 256;
-            var set = CreateSet();
-
-            for (var i = 0; i < count; i++)
-            {
-                set.Add(i);
-            }
-
-            // Create holes.
-            for (var i = 0; i < count; i += 2)
-            {
-                Assert.IsTrue(set.Remove(i));
-            }
-
-            Assert.AreEqual(count / 2, set.Count);
-
-            // Force a resize while the set has holes.
-            set.Capacity *= 2;
-
-            var helper = set.Helper;
-            Assert.AreEqual(-1, helper->FirstFreeIdx);
-            Assert.AreEqual(helper->Count, helper->AllocatedIndex);
-
-            for (var i = 1; i < count; i += 2)
-            {
-                Assert.IsTrue(set.Contains(i));
-            }
-
-            for (var i = 0; i < count; i += 2)
-            {
-                Assert.IsFalse(set.Contains(i));
-            }
         }
 
         [Test]

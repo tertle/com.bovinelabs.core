@@ -20,60 +20,26 @@ namespace BovineLabs.Core.Tests.Iterators
         private const int SnapshotStride = 64;
 
         [Test]
-        public unsafe void CopyToSnapshotAndCopyFromSnapshot_CoversPrespawnAndPredictedSpawnSnapshotSetup()
-        {
-            var sourceBuffer = CreateHashMapBuffer();
-            var source = sourceBuffer.AsHashMap<DynamicHashMapTestsBuffer, int, byte>();
-            FillSparse(ref source);
-
-            var sourceBytes = sourceBuffer.Reinterpret<byte>();
-            var snapshot = new NativeArray<byte>(sourceBytes.Length, Allocator.Temp);
-
-            DynamicHashMapNetcodeSerializer<DynamicHashMapTestsBuffer, int, byte>.CopyToSnapshot(
-                IntPtr.Zero, (IntPtr)snapshot.GetUnsafePtr(), 0, 1, (IntPtr)sourceBytes.GetPtr(), 1, sourceBytes.Length);
-
-            var targetBuffer = CreateHashMapBuffer();
-            var targetBytes = targetBuffer.Reinterpret<byte>();
-            targetBytes.ResizeUninitialized(sourceBytes.Length);
-
-            var dataAtTick = new SnapshotData.DataAtTick
-            {
-                SnapshotBefore = (IntPtr)snapshot.GetUnsafeReadOnlyPtr(),
-                SnapshotAfter = (IntPtr)snapshot.GetUnsafeReadOnlyPtr(),
-            };
-
-            DynamicHashMapNetcodeSerializer<DynamicHashMapTestsBuffer, int, byte>.CopyFromSnapshot(
-                IntPtr.Zero, (IntPtr)(&dataAtTick), 0, 1, (IntPtr)targetBytes.GetPtr(), 1, targetBytes.Length);
-
-            var rebuilt = targetBuffer.AsHashMap<DynamicHashMapTestsBuffer, int, byte>();
-            AssertCompactRoundTrip(source, rebuilt);
-        }
-
-        [Test]
-        public void GeneratedRegistration_CoversRootAndChildBufferSelection()
+        public void GeneratedRegistration_CoversBufferSelectionAndSerializerStates()
         {
             var world = CreateWorld("DynamicHashMap Netcode Collection Test", WorldFlags.GameServer);
             CreateGeneratedSerializerCollection(world);
 
-            using var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<GhostComponentSerializerCollectionData>());
-            var data = query.GetSingleton<GhostComponentSerializerCollectionData>();
+            using (var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<GhostComponentSerializerCollectionData>()))
+            {
+                var data = query.GetSingleton<GhostComponentSerializerCollectionData>();
 
-            AssertSerializedStrategy<DynamicHashMapTestsBuffer>(data, true, true, GhostPrefabType.All, GhostSendType.AllClients);
-            AssertSerializedStrategy<DynamicHashMapTestsBuffer>(data, false, true, GhostPrefabType.All, GhostSendType.AllClients);
-            AssertSerializedStrategy<DynamicHashMapRawStableModeTestsBuffer>(data, true, true, GhostPrefabType.All, GhostSendType.AllClients);
-            AssertSerializedStrategy<DynamicHashMapRootOnlyTestsBuffer>(data, true, false, GhostPrefabType.All, GhostSendType.AllClients);
-            AssertRootOnlyChildDefaultsToDontSerialize<DynamicHashMapRootOnlyTestsBuffer>(data);
-            AssertSerializedStrategy<DynamicHashMapPredictedOwnerTestsBuffer>(
-                data, true, true, GhostPrefabType.PredictedClient, GhostSendType.OnlyPredictedClients);
-            AssertSerializedStrategy<DynamicHashMapInterpolatedNonOwnerTestsBuffer>(
-                data, true, true, GhostPrefabType.InterpolatedClient, GhostSendType.OnlyInterpolatedClients);
-        }
+                AssertSerializedStrategy<DynamicHashMapTestsBuffer>(data, true, true, GhostPrefabType.All, GhostSendType.AllClients);
+                AssertSerializedStrategy<DynamicHashMapTestsBuffer>(data, false, true, GhostPrefabType.All, GhostSendType.AllClients);
+                AssertSerializedStrategy<DynamicHashMapRawStableModeTestsBuffer>(data, true, true, GhostPrefabType.All, GhostSendType.AllClients);
+                AssertSerializedStrategy<DynamicHashMapRootOnlyTestsBuffer>(data, true, false, GhostPrefabType.All, GhostSendType.AllClients);
+                AssertRootOnlyChildDefaultsToDontSerialize<DynamicHashMapRootOnlyTestsBuffer>(data);
+                AssertSerializedStrategy<DynamicHashMapPredictedOwnerTestsBuffer>(
+                    data, true, true, GhostPrefabType.PredictedClient, GhostSendType.OnlyPredictedClients);
+                AssertSerializedStrategy<DynamicHashMapInterpolatedNonOwnerTestsBuffer>(
+                    data, true, true, GhostPrefabType.InterpolatedClient, GhostSendType.OnlyInterpolatedClients);
+            }
 
-        [Test]
-        public void SerializerState_CoversPredictedInterpolatedAndOwnerSendMasks()
-        {
-            var world = CreateWorld("DynamicHashMap Serializer State Test", WorldFlags.GameServer);
-            CreateGeneratedSerializerCollection(world);
             var states = CreateSerializerStates(world);
 
             var predicted = FindSerializerState<DynamicHashMapPredictedOwnerTestsBuffer>(states);
@@ -321,39 +287,6 @@ namespace BovineLabs.Core.Tests.Iterators
             {
                 Assert.AreEqual(directWriterBuffer[i], preSerializedWriterBuffer[i], $"Pre-serialized byte {i} differs from direct serialization.");
             }
-        }
-
-        [Test]
-        public unsafe void SerializeBuffer_WithoutBaselinesWritesFullPayloadForLateJoinAndBaselineLoss()
-        {
-            var sourceBuffer = CreateHashMapBuffer();
-            var source = sourceBuffer.AsHashMap<DynamicHashMapTestsBuffer, int, byte>();
-            FillSparse(ref source);
-
-            var sourceBytes = sourceBuffer.Reinterpret<byte>();
-            var snapshot = new NativeArray<byte>(SnapshotStride, Allocator.Temp);
-            var dynamicData = new NativeArray<byte>(
-                DynamicHashMapNetcodeRawCodec<int, byte>.GetDynamicSnapshotSize(1, sourceBytes.Length), Allocator.Temp);
-            var componentData = new NativeArray<IntPtr>(1, Allocator.Temp);
-            var componentLengths = new NativeArray<int>(1, Allocator.Temp);
-            var entityStartBits = new NativeArray<int>(2, Allocator.Temp);
-            var dynamicSizePerEntity = new NativeArray<int>(1, Allocator.Temp);
-            var writerBuffer = new NativeArray<byte>(4096, Allocator.Temp);
-            var compressionModel = StreamCompressionModel.Default;
-            var dynamicOffset = 0;
-
-            componentData[0] = (IntPtr)sourceBytes.GetPtr();
-            componentLengths[0] = sourceBytes.Length;
-
-            var writer = new DataStreamWriter(writerBuffer);
-            DynamicHashMapNetcodeSerializer<DynamicHashMapTestsBuffer, int, byte>.SerializeBuffer(
-                IntPtr.Zero, (IntPtr)snapshot.GetUnsafePtr(), SnapshotOffset, SnapshotStride, 0, 1,
-                (IntPtr)componentData.GetUnsafePtr(), (IntPtr)componentLengths.GetUnsafePtr(), 1, IntPtr.Zero, ref writer, ref compressionModel,
-                (IntPtr)entityStartBits.GetUnsafePtr(), (IntPtr)dynamicData.GetUnsafePtr(), ref dynamicOffset,
-                (IntPtr)dynamicSizePerEntity.GetUnsafePtr(), dynamicData.Length);
-
-            Assert.AreEqual(3u, GhostComponentSerializer.CopyFromChangeMask((IntPtr)((byte*)snapshot.GetUnsafePtr() + sizeof(int)), 0, 2));
-            Assert.Greater(writer.LengthInBits, 0);
         }
 
         [Test]

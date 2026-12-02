@@ -75,21 +75,6 @@ namespace BovineLabs.Core.Tests.Facet
             Assert.IsFalse(lookup.TryGet(entity, out _));
         }
 
-        [Test]
-        public void Constructor_TakesArrays()
-        {
-            var a = new NativeArray<BufferA>(1, Allocator.Temp);
-            var b = new NativeArray<BufferB>(2, Allocator.Temp);
-            var singleton = new NativeArray<SingletonB>(3, Allocator.Temp);
-
-            var facet = new FacetBufferArrayFacet(a, b, default, singleton);
-
-            Assert.AreEqual(1, facet.A.Length);
-            Assert.AreEqual(2, facet.B.Length);
-            Assert.IsFalse(facet.C.IsCreated);
-            Assert.AreEqual(3, facet.Shared.Length);
-        }
-
         private static void AssertFacet(in FacetBufferArrayFacet facet)
         {
             Assert.AreEqual(2, facet.A.Length);

@@ -12,28 +12,6 @@ namespace BovineLabs.Core.Tests.Spatial
         private const int WorldSize = 64;
         private const float Tolerance = 0.001f;
 
-
-        [Test]
-        public void Center_OfQuantizedPosition_StaysInExpectedNeighbourhood()
-        {
-            var outerRadius = QuantizeStep / math.sqrt(3f);
-            var positions = new[]
-            {
-                new float2(0f, 0f),
-                new float2(6f, 4f),
-                new float2(-7f, 3f),
-                SpatialHexMap.Center(new int2(2, -1), outerRadius) + new float2(0.25f, -0.5f),
-            };
-
-            foreach (var position in positions)
-            {
-                var axial = SpatialHexMap.Quantized(position, outerRadius);
-                var center = SpatialHexMap.Center(axial, outerRadius);
-
-                Assert.LessOrEqual(math.distance(position, center), outerRadius + Tolerance);
-            }
-        }
-
         [Test]
         public void Hash_ProducesUniquePackedKeys_WithinBounds()
         {

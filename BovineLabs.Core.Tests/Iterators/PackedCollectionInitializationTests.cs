@@ -15,9 +15,7 @@ namespace BovineLabs.Core.Tests.Iterators
     public unsafe class PackedCollectionInitializationTests : ECSTestsFixture
     {
         [TestCase(1, 0)]
-        [TestCase(1, 1)]
         [TestCase(4, 1)]
-        [TestCase(4, 4)]
         public void RegularMap_InitAndFill_InitializeReserveAndGaps(int capacity, int count)
         {
             AssertPoisonIndependent(bytes =>

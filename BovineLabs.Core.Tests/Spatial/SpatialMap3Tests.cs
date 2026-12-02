@@ -12,20 +12,6 @@ namespace BovineLabs.Core.Tests.Spatial
         private const float Tolerance = 0.0001f;
 
         [Test]
-        public void BoundsHelpers_ClampAndRejectBothSides()
-        {
-            const int width = WorldSize / (int)QuantizeStep;
-
-            Assert.IsTrue(SpatialMap3.IsWithinBounds(int3.zero, width));
-            Assert.IsTrue(SpatialMap3.IsWithinBounds(new int3(width - 1), width));
-            Assert.IsFalse(SpatialMap3.IsWithinBounds(new int3(-1, 0, 0), width));
-            Assert.IsFalse(SpatialMap3.IsWithinBounds(new int3(width, width - 1, width - 1), width));
-
-            Assert.AreEqual(int3.zero, SpatialMap3.Clamp(new int3(-4, -1, -2), width));
-            Assert.AreEqual(new int3(width - 1), SpatialMap3.Clamp(new int3(width + 4), width));
-        }
-
-        [Test]
         public void CellMinDistanceSqXZ_IgnoresHeightAndReturnsExactAabbDistance()
         {
             var halfSize = new int3(WorldSize / 2);
@@ -65,9 +51,19 @@ namespace BovineLabs.Core.Tests.Spatial
         }
 
         [Test]
-        public void Clamp_PreventsOutOfBoundsCellsAliasingInBoundsHashes()
+        public void BoundsHelpers_ClampAndRejectBothSidesWithoutHashAliasing()
         {
             const int width = WorldSize / (int)QuantizeStep;
+
+            Assert.IsTrue(SpatialMap3.IsWithinBounds(int3.zero, width));
+            Assert.IsTrue(SpatialMap3.IsWithinBounds(new int3(width - 1), width));
+            Assert.IsFalse(SpatialMap3.IsWithinBounds(new int3(-1, 0, 0), width));
+            Assert.IsFalse(SpatialMap3.IsWithinBounds(new int3(width, width - 1, width - 1), width));
+
+            Assert.AreEqual(int3.zero, SpatialMap3.Clamp(new int3(-4, -1, -2), width));
+            Assert.AreEqual(new int3(width - 1), SpatialMap3.Clamp(new int3(width + 4), width));
+
+            // Unclamped out-of-bounds cells alias in-bounds hashes; clamping prevents it.
             var leftOfBounds = new int3(-1, 1, 0);
             var rightOfBounds = new int3(width, 0, 0);
 

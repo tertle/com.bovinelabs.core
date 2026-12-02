@@ -39,7 +39,7 @@ namespace BovineLabs.Core.Tests.Iterators
         }
 
         [Test]
-        public unsafe void LargeValuePointer_IsAligned_WhenMixedTypes()
+        public unsafe void LargeValuePointer_IsAligned_WhenMixedTypesAndAfterRemoveAt()
         {
             var entity = Manager.CreateEntity(typeof(DynamicUntypedBufferTestsBuffer));
             var buffer = Manager.GetBuffer<DynamicUntypedBufferTestsBuffer>(entity);
@@ -48,34 +48,15 @@ namespace BovineLabs.Core.Tests.Iterators
 
             untyped.Add(new float3(1, 2, 3));
             untyped.Add(new Large { TestValue0 = 10, TestValue1 = 20 });
-
-            var helper = untyped.Helper;
-            var offset = helper->Offsets[1];
-            var ptr = helper->Data + offset;
 
             var align = UnsafeUtility.AlignOf<Large>();
-            Assert.AreEqual(0u, ((ulong)ptr) % (ulong)align);
-        }
-
-        [Test]
-        public unsafe void RemoveAt_KeepsLargeAlignment()
-        {
-            var entity = Manager.CreateEntity(typeof(DynamicUntypedBufferTestsBuffer));
-            var buffer = Manager.GetBuffer<DynamicUntypedBufferTestsBuffer>(entity);
-
-            var untyped = buffer.InitializeUntypedBuffer().AsUntypedBuffer();
-
-            untyped.Add(new float3(1, 2, 3));
-            untyped.Add(new Large { TestValue0 = 10, TestValue1 = 20 });
+            var helper = untyped.Helper;
+            Assert.AreEqual(0u, ((ulong)(helper->Data + helper->Offsets[1])) % (ulong)align);
 
             untyped.RemoveAt(0);
 
-            var helper = untyped.Helper;
-            var offset = helper->Offsets[0];
-            var ptr = helper->Data + offset;
-
-            var align = UnsafeUtility.AlignOf<Large>();
-            Assert.AreEqual(0u, ((ulong)ptr) % (ulong)align);
+            helper = untyped.Helper;
+            Assert.AreEqual(0u, ((ulong)(helper->Data + helper->Offsets[0])) % (ulong)align);
         }
 
 #if ENABLE_UNITY_COLLECTIONS_CHECKS || UNITY_DOTS_DEBUG

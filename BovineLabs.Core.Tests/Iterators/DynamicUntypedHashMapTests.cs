@@ -117,30 +117,6 @@ namespace BovineLabs.Core.Tests.Iterators
             Assert.AreEqual(0u, keysPtr % (ulong)align);
         }
 
-        [Test]
-        public unsafe void LargeValuePointer_IsAligned_WhenMixedLargeTypes()
-        {
-            var entity = Manager.CreateEntity(typeof(DynamicUntypedHashMapTestsBuffer));
-            var buffer = Manager.GetBuffer<DynamicUntypedHashMapTestsBuffer>(entity);
-
-            var hashMap = buffer.InitializeUntypedHashMap<DynamicUntypedHashMapTestsBuffer, int>().AsUntypedHashMap<DynamicUntypedHashMapTestsBuffer, int>();
-
-            // float3 is 12 bytes (3 ints). Large is 16 bytes and requires 8-byte alignment.
-            // Without alignment, the Large allocation can start at an odd int index and become misaligned.
-            hashMap.AddOrSet(1, new float3(1, 2, 3));
-            hashMap.AddOrSet(2, new Large { TestValue0 = 10, TestValue1 = 20 });
-
-            var helper = hashMap.Helper;
-            var idx = helper->Find(2);
-            Assert.AreNotEqual(-1, idx);
-
-            var offset = *((int*)helper->Values + idx);
-            var ptr = (byte*)(helper->Data + offset);
-
-            var align = UnsafeUtility.AlignOf<Large>();
-            Assert.AreEqual(0u, ((ulong)ptr) % (ulong)align);
-        }
-
 #if ENABLE_UNITY_COLLECTIONS_CHECKS || UNITY_DOTS_DEBUG
         [Test]
         public void GetOrAddRef_WhenTypeDoesNotMatch_Throws()

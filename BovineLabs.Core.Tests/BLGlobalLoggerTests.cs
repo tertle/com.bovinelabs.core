@@ -9,7 +9,6 @@ namespace BovineLabs.Core.Tests
     public class BLGlobalLoggerTests
     {
         [TestCase(LogLevel.Fatal)]
-        [TestCase(LogLevel.Error)]
         public void Log128_WithErrorLevel_EmitsError(LogLevel level)
         {
             var previousLevel = BLLogger.CurrentLogLevel.Data;

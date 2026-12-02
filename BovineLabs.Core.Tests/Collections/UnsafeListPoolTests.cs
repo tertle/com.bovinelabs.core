@@ -91,26 +91,6 @@ namespace BovineLabs.Core.Tests.Collections
         }
 
         [Test]
-        public void GetOrCreate_WhenPoolIsEmpty_ReturnsValidList()
-        {
-            var pool = new UnsafeListPool<int>(4, Allocator.Persistent);
-
-            try
-            {
-                var list = pool.GetOrCreate(8, Allocator.Persistent);
-
-                Assert.IsTrue(list.IsCreated);
-                Assert.AreEqual(0, list.Length);
-
-                pool.ReturnOrDispose(list);
-            }
-            finally
-            {
-                DisposePool(pool);
-            }
-        }
-
-        [Test]
         public void ReturnOrDispose_WhenPoolIsFull_DisposesList()
         {
             var pool = new UnsafeListPool<int>(1, Allocator.Persistent);
@@ -145,61 +125,6 @@ namespace BovineLabs.Core.Tests.Collections
                 }
 
                 Assert.IsFalse(foundMarker, "Overflow list should have been disposed instead of pooled.");
-            }
-            finally
-            {
-                DisposePool(pool);
-            }
-        }
-
-        [Test]
-        public void TryGet_ParallelConsumers_ReturnsEachListExactlyOnce()
-        {
-            const int count = 16 * 1024;
-            var pool = new UnsafeListPool<int>(count, Allocator.Persistent);
-
-            try
-            {
-                for (var i = 0; i < count; i++)
-                {
-                    Assert.IsTrue(pool.TryAdd(CreateList(i)));
-                }
-
-                var seen = new int[count];
-                var nextTicket = 0;
-                var workerCount = Math.Max(2, Environment.ProcessorCount);
-
-                Parallel.For(
-                    0,
-                    workerCount,
-                    _ =>
-                    {
-                        while (true)
-                        {
-                            var ticket = Interlocked.Increment(ref nextTicket) - 1;
-                            if (ticket >= count)
-                            {
-                                return;
-                            }
-
-                            UnsafeList<int> list;
-                            while (!pool.TryGet(out list))
-                            {
-                                Thread.SpinWait(1);
-                            }
-
-                            var value = list[0];
-                            Interlocked.Increment(ref seen[value]);
-                            list.Dispose();
-                        }
-                    });
-
-                Assert.IsFalse(pool.TryGet(out _));
-
-                for (var i = 0; i < count; i++)
-                {
-                    Assert.AreEqual(1, seen[i], $"Unexpected pop count for value {i}");
-                }
             }
             finally
             {

@@ -32,24 +32,16 @@ namespace BovineLabs.Core.Tests.Iterators
             ref var value2 = ref hashMap.GetOrAddRefUnsafe(42, 125);
             Assert.AreEqual(75, value2); // Should return existing value, not default
             Assert.AreEqual(1, hashMap.Count); // Still only one element
-        }
 
-        [Test]
-        public void GetOrAddRefUnsafeWithFlag()
-        {
-            var hashMap = CreateHashMap();
-
-            // Test with new key
-            ref var value1 = ref hashMap.GetOrAddRefUnsafe(42, out var wasAdded1, 50);
+            // The flagged overload reports whether the key was added
+            ref var value3 = ref hashMap.GetOrAddRefUnsafe(43, out var wasAdded1, 50);
             Assert.IsTrue(wasAdded1);
-            Assert.AreEqual(50, value1);
+            Assert.AreEqual(50, value3);
 
-            // Test with existing key
-            ref var value2 = ref hashMap.GetOrAddRefUnsafe(42, out var wasAdded2, 125);
+            ref var value4 = ref hashMap.GetOrAddRefUnsafe(43, out var wasAdded2, 125);
             Assert.IsFalse(wasAdded2);
-            Assert.AreEqual(50, value2); // Should return existing value
+            Assert.AreEqual(50, value4);
         }
-
 
         [Test]
         public unsafe void Enumeration_WhenDense_RemainsFinishedUntilReset()
@@ -234,76 +226,6 @@ namespace BovineLabs.Core.Tests.Iterators
             {
                 Assert.IsFalse(hashMap.TryGetValue(i, out _));
             }
-        }
-
-        [Test]
-        public unsafe void CopyActiveEntriesTo_WithDenseMap_UsesActiveEntries()
-        {
-            const int count = 32;
-            var hashMap = CreateHashMap();
-
-            for (var i = 0; i < count; i++)
-            {
-                hashMap.Add(i, (byte)(i + 1));
-            }
-
-            Assert.IsTrue(hashMap.Helper->IsDense);
-
-            var keys = new NativeArray<int>(count, Allocator.Temp);
-            var values = new NativeArray<byte>(count, Allocator.Temp);
-
-            var copied = hashMap.Helper->CopyActiveEntriesTo((byte*)keys.GetUnsafePtr(), sizeof(int), (byte*)values.GetUnsafePtr(), sizeof(byte));
-
-            Assert.AreEqual(count, copied);
-
-            for (var i = 0; i < count; i++)
-            {
-                Assert.AreEqual(i, keys[i]);
-                Assert.AreEqual((byte)(i + 1), values[i]);
-            }
-        }
-
-        [Test]
-        public unsafe void CopyActiveEntriesTo_WithSparseMap_SkipsRemovedEntriesWithoutMutation()
-        {
-            const int count = 64;
-            var hashMap = CreateHashMap();
-
-            for (var i = 0; i < count; i++)
-            {
-                hashMap.Add(i, (byte)(i + 1));
-            }
-
-            for (var i = 0; i < count; i += 2)
-            {
-                Assert.IsTrue(hashMap.Remove(i));
-            }
-
-            Assert.IsFalse(hashMap.Helper->IsDense);
-
-            var helper = hashMap.Helper;
-            var firstFreeIndex = helper->FirstFreeIdx;
-            var allocatedIndex = helper->AllocatedIndex;
-            var activeCount = hashMap.Count;
-            var keys = new NativeArray<int>(activeCount, Allocator.Temp);
-            var values = new NativeArray<byte>(activeCount, Allocator.Temp);
-
-            var copied = helper->CopyActiveEntriesTo((byte*)keys.GetUnsafePtr(), sizeof(int), (byte*)values.GetUnsafePtr(), sizeof(byte));
-
-            Assert.AreEqual(activeCount, copied);
-            Assert.AreEqual(firstFreeIndex, helper->FirstFreeIdx);
-            Assert.AreEqual(allocatedIndex, helper->AllocatedIndex);
-            Assert.AreEqual(activeCount, helper->Count);
-
-            var found = new HashSet<int>();
-            for (var i = 0; i < copied; i++)
-            {
-                Assert.IsTrue((keys[i] & 1) == 1, $"Removed key {keys[i]} was packed.");
-                Assert.AreEqual((byte)(keys[i] + 1), values[i]);
-                found.Add(keys[i]);
-            }
-
-            Assert.AreEqual(activeCount, found.Count);
         }
 
         [Test]

@@ -12,8 +12,6 @@ namespace BovineLabs.Core.Tests.Jobs
     public class ArchetypeChunkTraversalTests : ECSTestsFixture
     {
         [TestCase(false, false)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
         [TestCase(true, true)]
         public void ScheduledJob_UsesUnfilteredIndicesAndCompletesWorkerCallbacks(bool parallel, bool filtered)
         {

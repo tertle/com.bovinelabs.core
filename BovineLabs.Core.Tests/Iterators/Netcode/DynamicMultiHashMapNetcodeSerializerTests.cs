@@ -145,26 +145,22 @@ namespace BovineLabs.Core.Tests.Iterators
         }
 
         [Test]
-        public void GeneratedRegistration_CoversRootAndChildBufferSelection()
+        public void GeneratedRegistration_CoversBufferSelectionAndDistinctMapAndMultiHashMapStates()
         {
             var world = CreateWorld("DynamicMultiHashMap Netcode Collection Test", WorldFlags.GameServer);
             CreateGeneratedSerializerCollection(world);
 
-            using var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<GhostComponentSerializerCollectionData>());
-            var data = query.GetSingleton<GhostComponentSerializerCollectionData>();
+            using (var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<GhostComponentSerializerCollectionData>()))
+            {
+                var data = query.GetSingleton<GhostComponentSerializerCollectionData>();
 
-            AssertSerializedStrategy<DynamicMultiHashMapTestsBuffer>(data, true);
-            AssertSerializedStrategy<DynamicMultiHashMapTestsBuffer>(data, false);
-            AssertSerializedStrategy<DynamicMultiHashMapRawStableModeTestsBuffer>(data, true);
-            AssertSerializedStrategy<DynamicMultiHashMapRawStableObjectIdTestsBuffer>(data, true);
-            AssertSerializedStrategy<DynamicMultiHashMapGeneratedStructTestsBuffer>(data, true);
-        }
+                AssertSerializedStrategy<DynamicMultiHashMapTestsBuffer>(data, true);
+                AssertSerializedStrategy<DynamicMultiHashMapTestsBuffer>(data, false);
+                AssertSerializedStrategy<DynamicMultiHashMapRawStableModeTestsBuffer>(data, true);
+                AssertSerializedStrategy<DynamicMultiHashMapRawStableObjectIdTestsBuffer>(data, true);
+                AssertSerializedStrategy<DynamicMultiHashMapGeneratedStructTestsBuffer>(data, true);
+            }
 
-        [Test]
-        public void SerializerState_HasDistinctMapAndMultiHashMapHashes()
-        {
-            var world = CreateWorld("DynamicMultiHashMap State Test", WorldFlags.GameServer);
-            CreateGeneratedSerializerCollection(world);
             var states = CreateSerializerStates(world);
 
             var mapState = FindSerializerState<DynamicHashMapTestsBuffer>(states);

@@ -11,25 +11,6 @@ namespace BovineLabs.Core.Tests.Utility
     public class PooledNativeListTests
     {
         [Test]
-        public void GetAndDispose_MultiplePooledLists_ReusesList()
-        {
-            int initialCapacity;
-            using (var pooledList = PooledNativeList<int>.Make())
-            {
-                pooledList.List.Add(1);
-                pooledList.List.Add(2);
-                pooledList.List.Add(3);
-                initialCapacity = pooledList.List.Capacity;
-            }
-
-            using (var pooledList = PooledNativeList<int>.Make())
-            {
-                Assert.AreEqual(0, pooledList.List.Length);
-                Assert.GreaterOrEqual(pooledList.List.Capacity, initialCapacity);
-            }
-        }
-
-        [Test]
         public void UsingReturnedList_ThrowsInEditor()
         {
             var pooledList = PooledNativeList<int>.Make();

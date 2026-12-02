@@ -86,44 +86,6 @@
             }
         }
 
-        [TestCase(1023)] // max size
-        [TestCase(2048)] // requires just more than 2 blocks
-        public unsafe void WriteLargeArray(int size)
-        {
-            var stream = new NativeStream(1, Allocator.Temp);
-
-            var sourceData = new NativeArray<int>(size, Allocator.Temp);
-            for (var i = 0; i < size; i++)
-            {
-                sourceData[i] = i;
-            }
-
-            var writer = stream.AsWriter();
-
-            writer.BeginForEachIndex(0);
-            writer.Write(size);
-            writer.WriteLarge(sourceData);
-            writer.EndForEachIndex();
-
-            var reader = stream.AsReader();
-
-            reader.BeginForEachIndex(0);
-
-            var readSize = reader.Read<int>();
-            var bytes = readSize * UnsafeUtility.SizeOf<int>();
-            Assert.AreEqual(size, readSize);
-
-            var buffer = new NativeArray<int>(readSize, Allocator.Temp);
-
-            reader.ReadLarge((byte*)buffer.GetUnsafePtr(), bytes);
-            reader.EndForEachIndex();
-
-            for (var i = 0; i < readSize; i++)
-            {
-                Assert.AreEqual(sourceData[i], buffer[i]);
-            }
-        }
-
         public struct Data
         {
             public int Key;

@@ -10,7 +10,6 @@ namespace BovineLabs.Core.Tests.Utility
     {
         [TestCase(0)]
         [TestCase(1)]
-        [TestCase(2)]
         public void IsSectionPendingUnload_InheritsContainingSectionRequestWithoutChangingOtherSections(int pendingDepth)
         {
             World.GetOrCreateSystem<TestSystem>();

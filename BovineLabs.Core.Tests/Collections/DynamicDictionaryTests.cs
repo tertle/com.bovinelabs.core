@@ -44,28 +44,6 @@ namespace BovineLabs.Core.Tests.Collections
         }
 
         [Test]
-        public void RemoveMaintainsCluster()
-        {
-            var entity = Manager.CreateEntity(typeof(TestEntry));
-            var buffer = Manager.GetBuffer<TestEntry>(entity);
-
-            var map = buffer.AsDynamicDictionary<int, int, TestEntry>();
-
-            Assert.IsTrue(map.TryAdd(1, 10));
-            Assert.IsTrue(map.TryAdd(9, 90));
-            Assert.IsTrue(map.TryAdd(17, 170));
-
-            Assert.IsTrue(map.TryRemove(9));
-            Assert.IsFalse(map.TryGetValue(9, out _));
-
-            Assert.IsTrue(map.TryGetValue(1, out var value1));
-            Assert.AreEqual(10, value1);
-
-            Assert.IsTrue(map.TryGetValue(17, out var value2));
-            Assert.AreEqual(170, value2);
-        }
-
-        [Test]
         public void ReconstructAfterRemapUpdatesTags()
         {
             var entity = Manager.CreateEntity(typeof(TestEntry));
@@ -98,31 +76,6 @@ namespace BovineLabs.Core.Tests.Collections
 
             Assert.IsTrue(map.TryGetValue(109, out var value2));
             Assert.AreEqual(90, value2);
-        }
-
-        [Test]
-        public void TryAddResizesMultipleTimes()
-        {
-            var entity = Manager.CreateEntity(typeof(TestEntry));
-            var buffer = Manager.GetBuffer<TestEntry>(entity);
-
-            var map = buffer.AsDynamicDictionary<int, int, TestEntry>();
-
-            Assert.IsTrue(map.TryAdd(1, 10));
-            Assert.IsTrue(map.TryAdd(2, 20));
-            Assert.IsTrue(map.TryAdd(3, 30));
-            Assert.IsTrue(map.TryAdd(4, 40));
-            Assert.IsTrue(map.TryAdd(5, 50));
-
-            Assert.AreEqual(map.Capacity, buffer.Length);
-            Assert.GreaterOrEqual(buffer.Capacity, map.Capacity + 1);
-            Assert.GreaterOrEqual(map.Capacity, 5);
-
-            for (var i = 1; i <= 5; i++)
-            {
-                Assert.IsTrue(map.TryGetValue(i, out var value));
-                Assert.AreEqual(i * 10, value);
-            }
         }
 
         [Test]

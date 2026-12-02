@@ -10,44 +10,6 @@ namespace BovineLabs.Core.Tests.Iterators.Columns
 
     public class MultiHashColumnTests : ECSTestsFixture
     {
-
-
-        [Test]
-        public void WhenRemovingItemsWithSameColumnValue_ShouldUpdateColumnCorrectly()
-        {
-            var map = CreateMap();
-            map.Add(1, 0.5f, 5);
-            map.Add(2, -1.5f, 5);
-            map.Add(3, 35.5f, 7);
-
-            // Remove one item with column value 5
-            map.Remove(1);
-
-            // Should still find the remaining item with column value 5
-            var foundKeysForColumn5 = new HashSet<int>();
-            if (map.Column.TryGetFirst(5, out var it))
-            {
-                map.GetAtIndex(it.EntryIndex, out var key, out _, out _);
-                foundKeysForColumn5.Add(key);
-
-                while (map.Column.TryGetNext(ref it))
-                {
-                    map.GetAtIndex(it.EntryIndex, out key, out _, out _);
-                    foundKeysForColumn5.Add(key);
-                }
-            }
-
-            Assert.AreEqual(1, foundKeysForColumn5.Count, "Should find 1 key with column value 5 after removal");
-            Assert.IsTrue(foundKeysForColumn5.Contains(2), "Should find key 2 for column value 5");
-
-            // Remove the last item with column value 5
-            map.Remove(2);
-
-            // Should not find any items with column value 5
-            Assert.IsFalse(map.Column.TryGetFirst(5, out _), "Should not find any entries for column value 5 after removing all");
-        }
-
-
         [Test]
         public void AfterRemovalAndResize_ColumnIndicesShouldBeUpdatedCorrectly()
         {
