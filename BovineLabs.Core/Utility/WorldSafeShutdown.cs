@@ -5,36 +5,38 @@
     using Unity.Scripting.LifecycleManagement;
 #if UNITY_EDITOR
     using UnityEditor;
-#else
-    using UnityEngine;
 #endif
+    using UnityEngine;
 
     internal static partial class WorldSafeShutdown
     {
         [NoAutoStaticsCleanup]
         private static readonly ProfilerMarker CodeInitializingMarker = new("BovineLabs.Core.WorldSafeShutdown.Initialize");
 
-        // Can't use [OnExitingPlayMode] because it gets called after OnDisable/OnDestroy
+        [NoAutoStaticsCleanup]
+        internal static bool IsShuttingDown { get; private set; }
+
         [OnCodeInitializing]
         private static void Initialize()
         {
             using var marker = CodeInitializingMarker.Auto();
 
+            Application.quitting += OnQuit;
 #if UNITY_EDITOR
             EditorApplication.playModeStateChanged += change =>
             {
-                if (change == PlayModeStateChange.ExitingPlayMode)
+                if (change == PlayModeStateChange.EnteredEditMode)
                 {
-                    OnQuit();
+                    IsShuttingDown = false;
                 }
             };
-#else
-            Application.quitting += OnQuit;
 #endif
         }
 
         private static void OnQuit()
         {
+            IsShuttingDown = true;
+
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < World.All.Count; index++)
             {

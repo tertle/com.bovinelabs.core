@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("BovineLabs.Nerve.Authoring")]
 [assembly: InternalsVisibleTo("BovineLabs.Nerve.Debug")]
 [assembly: InternalsVisibleTo("BovineLabs.Nerve.Editor")]
+[assembly: InternalsVisibleTo("BovineLabs.Nerve.State")]
 [assembly: InternalsVisibleTo("BovineLabs.Core.Tests")]
 [assembly: InternalsVisibleTo("BovineLabs.Testing")]
 
