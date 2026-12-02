@@ -7,6 +7,7 @@
 * Cached settings asset discovery and scripting define checks across Editor reloads. Used Unity TypeCache for Editor config var discovery and reduced reflection during query group registration.
 
 ### Fixed
+* World shutdown tracks Unity's quit event before ECS teardown and clears the shutdown state when the Editor returns to Edit Mode.
 * `AutoRef` lists are written in asset GUID order, then local file ID within a file, and manager assets are only saved when the list changes, so reimports no longer reorder them.
 * Players initialize preloaded settings at `AfterAssembliesLoaded` so K lookups work during gameplay world startup.
 
