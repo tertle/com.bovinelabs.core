@@ -11,8 +11,6 @@
 #if UNITY_EDITOR
     using UnityEditor;
     using UnityEditor.Compilation;
-    using Assembly = UnityEditor.Compilation.Assembly;
-    using AssemblyFlags = UnityEditor.Compilation.AssemblyFlags;
 #endif
 
     public static class ReflectionUtility
@@ -43,7 +41,7 @@
 
 #if UNITY_EDITOR
         [NoAutoStaticsCleanup]
-        private static Dictionary<string, Assembly> assembliesMap;
+        private static Dictionary<string, ProjectInfo> assembliesMap;
 #endif
 
         public static IReadOnlyList<System.Reflection.Assembly> AllAssemblies => allAssemblies ??= CurrentAssemblies.GetLoadedAssemblies();
@@ -58,7 +56,8 @@
             allTypesWithImplementationNoGeneric ??= AllTypesWithImplementation.Where(t => !t.ContainsGenericParameters).ToArray();
 
 #if UNITY_EDITOR
-        private static Dictionary<string, Assembly> AssembliesMap => assembliesMap ??= CompilationPipeline.GetAssemblies().ToDictionary(r => r.name, r => r);
+        private static Dictionary<string, ProjectInfo> AssembliesMap =>
+            assembliesMap ??= CompilationPipeline.GetProjects(ProjectTarget.Editor).ToDictionary(project => project.name);
 
 #endif
 
@@ -320,22 +319,22 @@
 
         public static bool IsAssemblyEditorAssembly(this System.Reflection.Assembly asm)
         {
-            if (!AssembliesMap.TryGetValue(asm.GetName().Name, out var uAssembly))
+            if (!AssembliesMap.TryGetValue(asm.GetName().Name, out var project))
             {
                 return false; // this happens in sub scene conversion process if a new assembly is added after loading unity...
             }
 
-            return (uAssembly.flags & AssemblyFlags.EditorAssembly) != 0;
+            return project.isEditorOnly;
         }
 
         public static bool IsTestEditorAssembly(this System.Reflection.Assembly asm)
         {
-            if (!AssembliesMap.TryGetValue(asm.GetName().Name, out var uAssembly))
+            if (!AssembliesMap.TryGetValue(asm.GetName().Name, out var project))
             {
                 return false; // this happens in sub scene conversion process if a new assembly is added after loading unity...
             }
 
-            return uAssembly.assemblyReferences.Any(c => c.name == "UnityEngine.TestRunner");
+            return project.referencedProjects.Contains("UnityEngine.TestRunner");
         }
 #endif
 

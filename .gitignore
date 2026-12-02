@@ -1,0 +1,3 @@
+# Unity-generated MSBuild files
+*.gen.csproj
+*.gen.props
