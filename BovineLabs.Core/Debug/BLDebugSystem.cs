@@ -18,14 +18,12 @@
         [ConfigVar("debug.loglevel.min-world-length", DefaultMinLength, "The min length of the world name, useful for alignment.")]
         private static readonly SharedStatic<int> MinWorldLength = SharedStatic<int>.GetOrCreate<BLDebugSystem>();
 
-        internal static void Create(World world)
+        internal static void CreateLogger(World world, SystemHandle systemHandle)
         {
             if (world.EntityManager.HasSingleton<BLLogger>())
             {
                 return;
             }
-
-            var entity = world.EntityManager.CreateEntity<BLLogger>("BL Logger");
 
             var worldName = world.Name.TrimEnd("World").TrimEnd();
 
@@ -36,17 +34,12 @@
             worldName = worldName.Length > maxLength ? worldName[..maxLength] : worldName;
             worldName = worldName.PadRight(minLength);
 
-            world.EntityManager.SetComponentData(entity, new BLLogger { World = worldName });
+            world.EntityManager.AddComponentData(systemHandle, new BLLogger { World = worldName });
         }
 
         protected override void OnCreate()
         {
-            Create(World);
-        }
-
-        protected override void OnDestroy()
-        {
-            EntityManager.DestroyEditorEntities<BLLogger>();
+            CreateLogger(World, SystemHandle);
         }
 
         protected override void OnUpdate()

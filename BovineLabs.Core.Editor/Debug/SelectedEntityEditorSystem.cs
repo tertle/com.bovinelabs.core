@@ -32,12 +32,11 @@
             _instanceIds = new NativeList<EntityId>(512, Allocator.Persistent);
             _entityLookup = new NativeParallelMultiHashMap<EntityId, Entity>(1024, Allocator.Persistent);
 
-            EntityManager.CreateEntity<SelectedEntity, SelectedEntities>("Selected Entity");
+            EntityManager.AddComponent(SystemHandle, new ComponentTypeSet(typeof(SelectedEntity), typeof(SelectedEntities)));
         }
 
         protected override void OnDestroy()
         {
-            EntityManager.DestroyEntitiesWithoutScene<SelectedEntity>();
             _instanceIds.Dispose();
             _entities.Dispose();
             _entityLookup.Dispose();
@@ -54,7 +53,8 @@
             _instanceIds.Clear();
             _entities.Clear();
 
-            var selectedEntities = SystemAPI.QueryBuilder().WithAllRW<SelectedEntities>().Build().GetSingletonBufferNoSync<SelectedEntities>(false);
+            var selectedEntities = SystemAPI.QueryBuilder().WithAllRW<SelectedEntities>().WithOptions(EntityQueryOptions.IncludeSystems).Build()
+                .GetSingletonBufferNoSync<SelectedEntities>(false);
 
             EntitySelection.GetAllSelectionsInWorld(World, _entities, _instanceIds);
 

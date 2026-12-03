@@ -8,7 +8,7 @@ namespace BovineLabs.Core
     {
         protected override void OnCreate()
         {
-            EntityManager.CreateEntity(typeof(SelectedEntity), typeof(SelectedEntities));
+            EntityManager.AddComponent(SystemHandle, new ComponentTypeSet(typeof(SelectedEntity), typeof(SelectedEntities)));
         }
 
         protected override void OnUpdate()

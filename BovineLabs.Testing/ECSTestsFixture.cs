@@ -55,7 +55,7 @@ namespace BovineLabs.Testing
                 JobsUtility.JobDebuggerEnabled = true;
             }
 
-            BLDebugSystem.Create(_world);
+            _world.CreateSystemManaged<BLDebugSystem>();
 
             BlobAssetStore = new BlobAssetStore(128);
         }
