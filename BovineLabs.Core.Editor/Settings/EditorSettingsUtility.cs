@@ -12,6 +12,7 @@
     using UnityEditor;
     using UnityEngine;
     using Object = UnityEngine.Object;
+    using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
     public static class EditorSettingsUtility
     {
@@ -425,7 +426,7 @@
 
             if (created && instance is EditorSettings editorSettings)
             {
-                editorSettings.InitializeCreatedAsset();
+                InitializeEditorSettings(editorSettings);
             }
 
             if (created && instance is SettingsSingleton settingsSingleton)
@@ -439,6 +440,68 @@
             }
 
             return (ISettings)instance;
+        }
+
+        private static void InitializeEditorSettings(EditorSettings settings)
+        {
+            var directory = EditorSettings.DefaultSettingsPrefabDirectory;
+            AssetDatabaseHelper.CreateDirectories(ref directory);
+
+            var defaultAuthoring = GetOrCreateSettingsAuthoring(directory, "GameSettings");
+
+            var authorings = new List<EditorSettings.KeyAuthoring>
+            {
+                new() { World = "service", Authoring = GetOrCreateSettingsAuthoring(directory, "ServiceSettings") },
+            };
+
+            var hasNetcode = PackageInfo.FindForPackageName("com.unity.netcode") != null;
+            if (hasNetcode)
+            {
+                authorings.Add(new EditorSettings.KeyAuthoring { World = "server", Authoring = GetOrCreateSettingsAuthoring(directory, "ServerSettings") });
+                authorings.Add(new EditorSettings.KeyAuthoring { World = "client", Authoring = GetOrCreateSettingsAuthoring(directory, "ClientSettings") });
+            }
+
+            authorings.Add(new EditorSettings.KeyAuthoring { World = "menu", Authoring = GetOrCreateSettingsAuthoring(directory, "MenuSettings") });
+
+            settings.SetAuthorings(defaultAuthoring, authorings.ToArray());
+
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            UpdateSettings(settings);
+        }
+
+        private static SettingsAuthoring GetOrCreateSettingsAuthoring(string directory, string name)
+        {
+            var path = $"{directory}/{name}.prefab";
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing)
+            {
+                var existingAuthoring = existing.GetComponent<SettingsAuthoring>();
+                if (!existingAuthoring)
+                {
+                    throw new InvalidOperationException($"Settings prefab '{path}' must have {nameof(SettingsAuthoring)} on its root.");
+                }
+
+                return existingAuthoring;
+            }
+
+            var instance = new GameObject(name);
+            try
+            {
+                instance.AddComponent<SettingsAuthoring>();
+                var prefab = PrefabUtility.SaveAsPrefabAsset(instance, path);
+                if (!prefab)
+                {
+                    throw new InvalidOperationException($"Could not create settings prefab '{path}'.");
+                }
+
+                return prefab.GetComponent<SettingsAuthoring>();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(instance);
+            }
         }
 
         private static string GetExpectedSettingsPath(EditorSettings editorSettings, Type type)

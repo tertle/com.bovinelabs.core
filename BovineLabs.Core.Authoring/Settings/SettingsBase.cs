@@ -10,6 +10,6 @@
     [SuppressMessage("ReSharper", "Unity.RedundantSerializeFieldAttribute", Justification = "Required.")]
     public abstract class SettingsBase : ScriptableObject, ISettings
     {
-        public abstract void Bake(Baker<SettingsAuthoring> baker);
+        public abstract void Bake(Baker<SettingsAuthoring> baker, SettingsWorlds worlds);
     }
 }

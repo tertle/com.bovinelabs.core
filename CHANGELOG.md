@@ -3,6 +3,7 @@
 ## [2.0.0-pre.9] - Unreleased
 
 ### Changed
+* `SettingsBase.Bake` now takes a second parameter, `SettingsWorlds worlds`, containing the configured routes for the current settings prefab.
 * `BLLogger`, `SelectedEntity`, and `SelectedEntities` now live on their owning system entities. Include `EntityQueryOptions.IncludeSystems` in explicit queries for this state.
 * Unity 7000.0.0a23 or newer is required for `CompilationPipeline.GetProjects`.
 * Cached settings asset discovery and scripting define checks across Editor reloads. Used Unity TypeCache for Editor config var discovery and reduced reflection during query group registration.

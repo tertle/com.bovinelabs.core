@@ -6,6 +6,7 @@
     using Unity.Entities;
     using UnityEditor;
     using UnityEngine;
+    using EditorSettings = BovineLabs.Core.Editor.Settings.EditorSettings;
     using Hash128 = Unity.Entities.Hash128;
 
     public class SettingsAuthoring : MonoBehaviour
@@ -59,6 +60,8 @@
                     });
                 }
 
+                var editorSettings = DependsOn(AuthoringSettingsUtility.GetSettings<EditorSettings>());
+                var worlds = editorSettings.GetWorlds(authoring);
                 foreach (var setting in authoring._settings.Distinct())
                 {
                     if (!setting)
@@ -73,7 +76,7 @@
                     }
 
                     DependsOn(setting);
-                    setting.Bake(this);
+                    setting.Bake(this, worlds);
                 }
 
                 if (isEditor)

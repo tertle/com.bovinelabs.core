@@ -84,7 +84,7 @@ namespace Example.Settings
         [SerializeField]
         private int maxHealth = 100;
 
-        public override void Bake(Baker<SettingsAuthoring> baker)
+        public override void Bake(Baker<SettingsAuthoring> baker, SettingsWorlds worlds)
         {
             var entity = baker.GetEntity(TransformUsageFlags.None);
             baker.AddComponent(entity, new GameplayData
@@ -145,6 +145,10 @@ build targets for missing required symbols and writes Player Settings only when 
 ## Route ECS Settings to Worlds
 
 `SettingsWorldAttribute` is an editor-time routing key. It does not inspect or filter ECS worlds at runtime.
+
+Core passes the current settings prefab's resolved routes into `SettingsBase.Bake`. Use `worlds.IsDefault` for the default prefab and
+`worlds.Contains("Client")` for a named route. Baking requires an `EditorSettings` asset. The baker matches the source prefab against it and tracks it for rebaking.
+A prefab can match multiple keys, including project-specific keys. Each assigned setting bakes once per prefab.
 
 Core configures the standard routing when it creates `EditorSettings`. Configure custom routing under **BovineLabs > Settings > Core > Editor Settings**:
 

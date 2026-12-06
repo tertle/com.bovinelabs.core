@@ -4,12 +4,10 @@ namespace BovineLabs.Core.Editor.Settings
     using System.Collections.Generic;
     using System.Linq;
     using BovineLabs.Core.Authoring.Settings;
-    using BovineLabs.Core.Editor.Helpers;
     using BovineLabs.Core.PropertyDrawers;
     using BovineLabs.Core.Settings;
     using UnityEditor;
     using UnityEngine;
-    using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
     public class EditorSettings : ScriptableObject, ISettings
     {
@@ -82,7 +80,19 @@ namespace BovineLabs.Core.Editor.Settings
             return authoring;
         }
 
-        public void EnsureDefines(IReadOnlyList<string> add, IReadOnlyList<string> remove = null)
+        public SettingsWorlds GetWorlds(SettingsAuthoring authoring)
+        {
+            var prefab = EditorUtility.IsPersistent(authoring) ? authoring :
+                PrefabUtility.GetCorrespondingObjectFromSourceAtPath(authoring, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(authoring));
+
+            // TryGetAuthoring also resolves implicit client and server routes in projects without NetCode.
+            var routes = _settingAuthoring.Select(route => route.World).Append("client").Append("server").Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(world => TryGetAuthoring(world, out var target) && target == prefab).ToArray();
+
+            return new SettingsWorlds(prefab == _defaultSettingsAuthoring, routes);
+        }
+
+        internal void UpdateDefines(IReadOnlyList<string> add, IReadOnlyList<string> remove)
         {
             bool changes = false;
 
@@ -111,70 +121,12 @@ namespace BovineLabs.Core.Editor.Settings
             {
                 EditorUtility.SetDirty(this);
             }
-
-            ScriptingDefineSymbolsEditor.ApplyDefinesToAll(add, remove ?? Array.Empty<string>());
         }
 
-        internal void InitializeCreatedAsset()
+        internal void SetAuthorings(SettingsAuthoring defaultAuthoring, KeyAuthoring[] authorings)
         {
-            var directory = DefaultSettingsPrefabDirectory;
-            AssetDatabaseHelper.CreateDirectories(ref directory);
-
-            _defaultSettingsAuthoring = GetOrCreateSettingsAuthoring(directory, "GameSettings");
-
-            var authorings = new List<KeyAuthoring>
-            {
-                new() { World = "service", Authoring = GetOrCreateSettingsAuthoring(directory, "ServiceSettings") },
-            };
-
-            var hasNetcode = PackageInfo.FindForPackageName("com.unity.netcode") != null;
-            if (hasNetcode)
-            {
-                authorings.Add(new KeyAuthoring { World = "server", Authoring = GetOrCreateSettingsAuthoring(directory, "ServerSettings") });
-                authorings.Add(new KeyAuthoring { World = "client", Authoring = GetOrCreateSettingsAuthoring(directory, "ClientSettings") });
-            }
-
-            authorings.Add(new KeyAuthoring { World = "menu", Authoring = GetOrCreateSettingsAuthoring(directory, "MenuSettings") });
-
-            _settingAuthoring = authorings.ToArray();
-
-            EditorUtility.SetDirty(this);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            EditorSettingsUtility.UpdateSettings(this);
-        }
-
-        private static SettingsAuthoring GetOrCreateSettingsAuthoring(string directory, string name)
-        {
-            var path = $"{directory}/{name}.prefab";
-            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (existing)
-            {
-                var existingAuthoring = existing.GetComponent<SettingsAuthoring>();
-                if (!existingAuthoring)
-                {
-                    throw new InvalidOperationException($"Settings prefab '{path}' must have {nameof(SettingsAuthoring)} on its root.");
-                }
-
-                return existingAuthoring;
-            }
-
-            var instance = new GameObject(name);
-            try
-            {
-                instance.AddComponent<SettingsAuthoring>();
-                var prefab = PrefabUtility.SaveAsPrefabAsset(instance, path);
-                if (!prefab)
-                {
-                    throw new InvalidOperationException($"Could not create settings prefab '{path}'.");
-                }
-
-                return prefab.GetComponent<SettingsAuthoring>();
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(instance);
-            }
+            _defaultSettingsAuthoring = defaultAuthoring;
+            _settingAuthoring = authorings;
         }
 
         [Serializable]

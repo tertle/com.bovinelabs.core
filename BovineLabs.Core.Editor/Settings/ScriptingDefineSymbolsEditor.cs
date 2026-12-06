@@ -17,6 +17,12 @@ namespace BovineLabs.Core.Editor.Settings
         [NoAutoStaticsCleanup]
         private static readonly ProfilerMarker InitializeMarker = new("BovineLabs.Core.Editor.ScriptingDefineSymbolsEditor.Initialize");
 
+        public static void EnsureDefines(this EditorSettings settings, IReadOnlyList<string> add, IReadOnlyList<string> remove = null)
+        {
+            settings.UpdateDefines(add, remove);
+            ApplyDefinesToAll(add, remove ?? Array.Empty<string>());
+        }
+
         public static void ApplyDefinesToAll(IReadOnlyCollection<string> scriptingDefines, IReadOnlyCollection<string> removeDefines)
         {
             // The inspector and EnsureDefines can both change the settings object before it is saved.
