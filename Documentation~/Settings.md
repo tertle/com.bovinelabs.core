@@ -146,8 +146,10 @@ build targets for missing required symbols and writes Player Settings only when 
 
 `SettingsWorldAttribute` is an editor-time routing key. It does not inspect or filter ECS worlds at runtime.
 
-Core passes the current settings prefab's resolved routes into `SettingsBase.Bake`. Use `worlds.IsDefault` for the default prefab and
-`worlds.Contains("Client")` for a named route. Baking requires an `EditorSettings` asset. The baker matches the source prefab against it and tracks it for rebaking.
+Core passes the worlds served by the current settings prefab into `SettingsBase.Bake`. Query membership with `worlds.Contains("Client")`.
+With NetCode the default prefab serves both Client and Server. Without NetCode it serves Game and any client or server role that resolves to it,
+including implicit mappings. Explicitly configured route keys are included in both cases.
+Baking requires an `EditorSettings` asset. The baker matches the source prefab against it and tracks it for rebaking.
 A prefab can match multiple keys, including project-specific keys. Each assigned setting bakes once per prefab.
 
 Core configures the standard routing when it creates `EditorSettings`. Configure custom routing under **BovineLabs > Settings > Core > Editor Settings**:

@@ -85,11 +85,20 @@ namespace BovineLabs.Core.Editor.Settings
             var prefab = EditorUtility.IsPersistent(authoring) ? authoring :
                 PrefabUtility.GetCorrespondingObjectFromSourceAtPath(authoring, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(authoring));
 
-            // TryGetAuthoring also resolves implicit client and server routes in projects without NetCode.
+            // Resolve both role keys even when a standalone project uses their implicit default mapping.
             var routes = _settingAuthoring.Select(route => route.World).Append("client").Append("server").Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(world => TryGetAuthoring(world, out var target) && target == prefab).ToArray();
+                .Where(world => TryGetAuthoring(world, out var target) && target == prefab).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (prefab == _defaultSettingsAuthoring)
+            {
+#if UNITY_NETCODE
+                routes.Add("client");
+                routes.Add("server");
+#else
+                routes.Add("game");
+#endif
+            }
 
-            return new SettingsWorlds(prefab == _defaultSettingsAuthoring, routes);
+            return new SettingsWorlds(routes.ToArray());
         }
 
         internal void UpdateDefines(IReadOnlyList<string> add, IReadOnlyList<string> remove)
