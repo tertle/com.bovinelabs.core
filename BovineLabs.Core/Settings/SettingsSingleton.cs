@@ -2,7 +2,6 @@ namespace BovineLabs.Core.Settings
 {
     using System;
     using System.Linq;
-    using Unity.Entities;
     using Unity.Profiling;
     using Unity.Scripting.LifecycleManagement;
     using UnityEngine;

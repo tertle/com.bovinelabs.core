@@ -76,10 +76,6 @@ namespace BovineLabs.Core.Editor.ConfigVars
 
             _searchField = new ToolbarSearchField();
             _searchField.AddToClassList("config-vars-window__search");
-            if (_searchField.Q<TextField>() is { } textField)
-            {
-                textField.isDelayed = true;
-            }
 
             _searchField.RegisterValueChangedCallback(OnSearchChanged);
             toolbar.Add(_searchField);
